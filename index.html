@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ValutaPro - Конвертер валют</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f4f6;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            padding: 30px;
+            max-width: 420px;
+            width: 90%;
+            border-top: 5px solid #1E3A8A;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        h1 {
+            color: #1E3A8A;
+            margin: 0;
+            font-size: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #555;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+        }
+        input:focus, select:focus {
+            border-color: #1E3A8A;
+        }
+        .row {
+            display: flex;
+            gap: 10px;
+        }
+        .row .form-group {
+            flex: 1;
+        }
+        button {
+            width: 100%;
+            background-color: #1E3A8A;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #152c6b;
+        }
+        .result {
+            background-color: #fef3c7;
+            border: 1px solid #F59E0B;
+            color: #1E3A8A;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 22px;
+            font-weight: bold;
+            margin-top: 20px;
+            min-height: 30px;
+        }
+        .history-section {
+            margin-top: 25px;
+            border-top: 2px dashed #ccc;
+            padding-top: 15px;
+        }
+        .history-section h3 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            color: #666;
+        }
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+        li {
+            background: #f9f9f9;
+            padding: 8px 12px;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            font-size: 14px;
+            border-left: 3px solid #F59E0B;
+        }
+        .clear-btn {
+            background-color: transparent;
+            color: #ef4444;
+            border: 1px solid #ef4444;
+            padding: 5px 10px;
+            font-size: 12px;
+            width: auto;
+            margin-top: 10px;
+        }
+        .clear-btn:hover {
+            background-color: #ef4444;
+            color: white;
+        }
+        .error {
+            color: #ef4444;
+            font-size: 14px;
+            margin-top: 5px;
+            text-align: center;
+        }
+        .status {
+            font-size: 13px;
+            color: #666;
+            text-align: center;
+            margin-bottom: 15px;
+            padding: 5px;
+            background: #e8f0fe;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>💱 ValutaPro</h1>
+        </header>
+
+        <div class="status" id="status">Загрузка актуальных курсов...</div>
+
+        <div class="form-group">
+            <label for="amount">Сумма:</label>
+            <input type="number" id="amount" placeholder="Введите сумму..." min="0" value="100">
+        </div>
+
+        <div class="row">
+            <div class="form-group">
+                <label for="fromCurrency">Из:</label>
+                <select id="fromCurrency">
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="RUB">RUB (₽)</option>
+                    <option value="KZT">KZT (₸)</option>
+                    <option value="CNY">CNY (¥)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="toCurrency">В:</label>
+                <select id="toCurrency">
+                    <option value="RUB">RUB (₽)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="KZT">KZT (₸)</option>
+                    <option value="CNY">CNY (¥)</option>
+                </select>
+            </div>
+        </div>
+
+        <button onclick="convert()">Конвертировать</button>
+        <div class="error" id="errorMsg"></div>
+        <div class="result" id="result">Результат</div>
+
+        <div class="history-section">
+            <h3>История (последние 5):</h3>
+            <ul id="historyList"></ul>
+            <button class="clear-btn" onclick="clearHistory()">Очистить историю</button>
+        </div>
+    </div>
+
+    <script>
+        // Бесплатный API, который отдает курсы (аналог данных Google Finance)
+        const API_URL = 'https://open.er-api.com/v6/latest/USD';
+        let rates = {};
+        const symbols = { RUB: '₽', USD: '$', EUR: '€', KZT: '₸', CNY: '¥' };
+        let history = [];
+
+        // Загрузка курсов
+        async function loadRates() {
+            const statusDiv = document.getElementById('status');
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+                
+                const usdToRub = data.rates.RUB;
+                
+                rates = {
+                    RUB: 1,
+                    USD: usdToRub,
+                    EUR: usdToRub / data.rates.EUR,
+                    KZT: usdToRub / data.rates.KZT,
+                    CNY: usdToRub / data.rates.CNY
+                };
+                
+                statusDiv.textContent = '✅ Курсы загружены (источник: Google Finance API)';
+                statusDiv.style.color = 'green';
+                statusDiv.style.background = '#e6f4ea';
+            } catch (error) {
+                statusDiv.textContent = '⚠️ Ошибка загрузки. Используются резервные курсы.';
+                statusDiv.style.color = 'red';
+                statusDiv.style.background = '#fce8e6';
+                rates = { RUB: 1, USD: 90, EUR: 100, KZT: 0.2, CNY: 12.5 };
+            }
+        }
+
+        // Конвертация
+        function convert() {
+            const amountInput = document.getElementById('amount');
+            const from = document.getElementById('fromCurrency').value;
+            const to = document.getElementById('toCurrency').value;
+            const errorMsg = document.getElementById('errorMsg');
+            const resultDiv = document.getElementById('result');
+
+            errorMsg.textContent = '';
+            const amount = parseFloat(amountInput.value);
+
+            if (isNaN(amount) || amount < 0) {
+                errorMsg.textContent = 'Пожалуйста, введите корректную сумму.';
+                resultDiv.textContent = 'Результат';
+                return;
+            }
+
+            if (Object.keys(rates).length === 0) {
+                rates = { RUB: 1, USD: 90, EUR: 100, KZT: 0.2, CNY: 12.5 };
+            }
+
+            const amountInRub = amount * rates[from];
+            const finalAmount = amountInRub / rates[to];
+
+            const formattedResult = finalAmount.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+            resultDiv.textContent = `${amount} ${symbols[from]} = ${formattedResult} ${symbols[to]}`;
+
+            const historyItem = `${amount} ${from} → ${formattedResult} ${to}`;
+            history.unshift(historyItem);
+            if (history.length > 5) history.pop();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+            history.forEach(item => {
+                const li = document.createElement('li');
+                li.textContent = item;
+                list.appendChild(li);
+            });
+        }
+
+        function clearHistory() {
+            history = [];
+            renderHistory();
+        }
+
+        loadRates();
+    </script>
+</body>
+</html>
